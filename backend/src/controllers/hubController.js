@@ -14,6 +14,21 @@ export async function listHubs(_request, response) {
   return response.status(200).json({ hubs });
 }
 
+export async function createHub(request, response) {
+  const { name, city, pincode, isOperational = true } = request.body;
+  if (![name, city, pincode].every((value) => typeof value === "string" && value.trim())) {
+    throw new HttpError(400, "Name, city, and 6-digit pincode are required");
+  }
+  const hub = await Hub.create({
+    name: name.trim(),
+    city: city.trim(),
+    pincode: pincode.trim(),
+    isOperational: Boolean(isOperational)
+  });
+  cache.del("hubs:all");
+  return response.status(201).json({ hub });
+}
+
 export async function updateHub(request, response) {
   const keys = Object.keys(request.body);
   if (keys.length !== 1 || keys[0] !== "isOperational" || typeof request.body.isOperational !== "boolean") {

@@ -8,6 +8,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 import MyParcelsPage from "./pages/MyParcelsPage.jsx";
 
 const AgentPanel = lazy(() => import("./pages/AgentPanel.jsx"));
+const AdminPanel = lazy(() => import("./pages/AdminPanel.jsx"));
 
 function PageLoader() {
   return <div className="loading-state" role="status">Loading agent tools…</div>;
@@ -26,6 +27,7 @@ export default function App() {
             <Route path="/book" element={<ProtectedRoute><BookParcelPage /></ProtectedRoute>} />
             <Route path="/my-parcels" element={<ProtectedRoute><MyParcelsPage /></ProtectedRoute>} />
             <Route path="/agent" element={<ProtectedRoute role="agent"><AgentPanel /></ProtectedRoute>} />
+            <Route path="/admin" element={<ProtectedRoute role="admin"><AdminPanel /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>

@@ -35,3 +35,22 @@ export async function login(request, response) {
   if (!customer || !await bcrypt.compare(password, customer.password)) throw new HttpError(401, "Email or password is incorrect");
   return response.status(200).json({ token: createToken(customer), user: publicUser(customer) });
 }
+
+export async function listUsers(_request, response) {
+  const users = await Customer.find().select("-password").sort({ createdAt: -1 });
+  return response.status(200).json({ users: users.map(publicUser) });
+}
+
+export async function updateUserRole(request, response) {
+  const { role } = request.body;
+  if (!["customer", "agent", "admin"].includes(role)) {
+    throw new HttpError(400, "Role must be customer, agent, or admin");
+  }
+  const user = await Customer.findByIdAndUpdate(
+    request.params.id,
+    { role },
+    { new: true, runValidators: true }
+  ).select("-password");
+  if (!user) throw new HttpError(404, "User not found");
+  return response.status(200).json({ user: publicUser(user) });
+}
