@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { apiRequest } from "../services/api.js";
 
 export default function BookParcelPage() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
   const [hubs, setHubs] = useState([]);
   const [form, setForm] = useState({ originHubId: "", destinationCity: "", weightKg: "", serviceType: "standard" });
   const [loading, setLoading] = useState(true);
@@ -47,6 +48,11 @@ export default function BookParcelPage() {
       setBookedTrackingId(data.parcel.trackingId);
       setForm((current) => ({ ...current, destinationCity: "", weightKg: "", serviceType: "standard" }));
     } catch (requestError) {
+      if (requestError.status === 401) {
+        logout();
+        navigate("/", { replace: true });
+        return;
+      }
       setError(requestError.message);
     } finally {
       setSubmitting(false);

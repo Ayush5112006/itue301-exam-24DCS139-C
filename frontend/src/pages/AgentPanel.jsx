@@ -1,27 +1,34 @@
 import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { apiRequest } from "../services/api.js";
 
-const nextStatus = {
-  booked: "in-transit",
-  "in-transit": "out-for-delivery",
-  "out-for-delivery": "delivered"
-};
-
 export default function AgentPanel() {
-  const { token } = useAuth();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
   const [hubs, setHubs] = useState([]);
   const [parcelId, setParcelId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyHub, setBusyHub] = useState("");
+  const [advancing, setAdvancing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  function handleRequestError(requestError, fallbackMessage) {
+    if (requestError.status === 401) {
+      logout();
+      navigate("/", { replace: true });
+      return;
+    }
+    setError(requestError.message || fallbackMessage);
+  }
+
   const loadHubs = useCallback(async () => {
     try {
       const { data } = await apiRequest("/hubs");
       setHubs(data.hubs);
     } catch (requestError) {
-      setError(requestError.message);
+      setError(requestError.message || "Unable to load hubs.");
     } finally {
       setLoading(false);
     }
@@ -37,7 +44,7 @@ export default function AgentPanel() {
       setNotice(`${hub.name} is now ${hub.isOperational ? "offline" : "operational"}.`);
       await loadHubs();
     } catch (requestError) {
-      setError(requestError.message);
+      handleRequestError(requestError, "Unable to update hub status.");
     } finally {
       setBusyHub("");
     }
@@ -45,14 +52,22 @@ export default function AgentPanel() {
 
   async function advanceParcel(event) {
     event.preventDefault();
+    const trimmedId = parcelId.trim();
+    if (!trimmedId) {
+      setError("Please enter a valid parcel ID.");
+      return;
+    }
     setError("");
     setNotice("");
+    setAdvancing(true);
     try {
-      const { data } = await apiRequest(`/parcels/${parcelId.trim()}/status`, { method: "PATCH", token });
+      const { data } = await apiRequest(`/parcels/${trimmedId}/status`, { method: "PATCH", token });
       setNotice(`Parcel status updated to ${data.parcel.status}.`);
       setParcelId("");
     } catch (requestError) {
-      setError(requestError.message);
+      handleRequestError(requestError, "Unable to advance parcel status.");
+    } finally {
+      setAdvancing(false);
     }
   }
 
@@ -82,7 +97,7 @@ export default function AgentPanel() {
           <p className="muted">Enter a parcel’s MongoDB ID to move it to its next valid delivery status.</p>
           <form onSubmit={advanceParcel}>
             <label>Parcel ID<input value={parcelId} onChange={(event) => setParcelId(event.target.value)} required placeholder="Parcel ID" /></label>
-            <button className="primary-button">Advance status</button>
+            <button className="primary-button" disabled={advancing}>{advancing ? "Advancing…" : "Advance status"}</button>
           </form>
           <div className="status-sequence"><span>Booked</span><i>→</i><span>In transit</span><i>→</i><span>Out for delivery</span><i>→</i><span>Delivered</span></div>
           <p className="subtle-note">Status can advance only one step at a time.</p>
