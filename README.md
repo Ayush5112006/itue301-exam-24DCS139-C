@@ -52,7 +52,7 @@ Vite runs at `http://localhost:5173`. Set `VITE_API_URL` in `frontend/.env` if t
 
 ## MongoDB configuration
 
-The backend reads `MONGO_URI` from `backend/.env`; the example default is `mongodb://127.0.0.1:27017/swiftparcel`. The Mongoose models create exactly the `Customer`, `Hub`, and `Parcel` collections. All schemas use timestamps. Customer passwords are excluded from normal query results; only login explicitly selects the password hash for comparison. Never commit `.env` files.
+The backend reads `MONGO_URI` or Atlas's `MONGODB_URI` from `backend/.env`; `MONGO_URI` takes precedence when both are set. The example default is `mongodb://127.0.0.1:27017/swiftparcel`. The Mongoose models create exactly the `Customer`, `Hub`, and `Parcel` collections. All schemas use timestamps. Customer passwords are excluded from normal query results; only login explicitly selects the password hash for comparison. Never commit `.env` files.
 
 ## API endpoints
 
