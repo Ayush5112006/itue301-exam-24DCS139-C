@@ -33,7 +33,7 @@ export default function LoginPage() {
     <section className="login-layout">
       <div className="login-aside">
         <div className="brand brand-light"><span className="brand-mark">S</span><span>SwiftParcel<small>COURIER MANAGEMENT</small></span></div>
-        <div className="login-message"><span className="eyebrow">DELIVERY, MADE SIMPLE</span><h1>Your parcels,<br />in good hands.</h1><p>Book deliveries and follow every shipment from pickup to doorstep.</p><div className="login-stat"><strong>Every step accounted for.</strong><span>Reliable service, clear tracking.</span></div></div>
+        <div className="login-message"><span className="eyebrow">DELIVERY, MADE SIMPLE</span><h1>Your parcels,<br />in good hands.</h1><p>Book deliveries and follow every shipment from pickup to doorstep.</p></div>
         <div className="login-footer">SwiftParcel Courier Services</div>
       </div>
       <div className="login-form-wrap">
