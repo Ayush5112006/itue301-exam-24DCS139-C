@@ -73,7 +73,7 @@ Parcel status order is `booked → in-transit → out-for-delivery → delivered
 
 ## Richardson Maturity Model
 
-This API uses HTTP resources and nouns (`/parcels`, `/hubs`), standard HTTP methods for resource operations, and HTTP status codes to communicate outcomes. It is therefore designed around the first three Richardson Maturity Model levels (resources, HTTP verbs, and hypermedia controls). It does not currently return hypermedia links or advertise state transitions in responses, so it does not claim full Level 3/HATEOAS compliance.
+This API uses HTTP resources and nouns (`/parcels`, `/hubs`), standard HTTP methods for resource operations, and HTTP status codes to communicate outcomes, corresponding to Richardson levels 1 and 2. It does not currently return hypermedia links or advertise state transitions in responses, so it does not implement level 3/HATEOAS.
 
 ## Performance measurements
 
