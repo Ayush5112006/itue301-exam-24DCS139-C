@@ -37,6 +37,14 @@ npm run dev
 
 The API listens on `http://localhost:5000` by default. The seed command creates three hubs, including one non-operational hub. It is safe to rerun.
 
+To add the demo customer, set `DEMO_USER_PASSWORD` to a private password of at least 12 characters in `backend/.env`, then run:
+
+```powershell
+npm run seed:demo-user
+```
+
+The default login email is `demo@swiftparcel.test` (override with `DEMO_USER_EMAIL`). The command hashes the password, creates a customer account only if that email does not already exist, and never prints the password.
+
 To create an agent, register a customer account, then promote that account's `role` to `agent` in the trusted MongoDB administration environment. Public registration always sets `customer`, regardless of client input. Do not expose an agent-creation mechanism to unauthenticated users.
 
 ### Frontend

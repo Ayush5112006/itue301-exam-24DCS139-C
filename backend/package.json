@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "seed": "node src/utils/seedHubs.js"
+    "seed": "node src/utils/seedHubs.js",
+    "seed:demo-user": "node src/utils/seedDemoUser.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
