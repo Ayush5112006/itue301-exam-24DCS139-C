@@ -77,17 +77,18 @@ This API uses HTTP resources and nouns (`/parcels`, `/hubs`), standard HTTP meth
 
 ## Performance measurements
 
-No bundle-size or request-timing measurements have been collected in this project. Populate these fields with reproducible measurements from the deployment environment; do not treat estimates as results.
+The bundle comparison below was collected with `npm run build` using Vite 6.4.6 in the same local environment on 2026-12-08. The eager-loading measurement used a temporary static import for `AgentPanel`; the committed application uses `React.lazy`. Cache timings have not been benchmarked.
 
 ### Lazy-loading bundle comparison
 
 | Measurement | Before lazy-loading AgentPanel | After lazy-loading AgentPanel |
 |---|---:|---:|
-| Initial JavaScript bundle (compressed, bytes) | Not measured | Not measured |
-| AgentPanel chunk (compressed, bytes) | Not measured | Not measured |
-| Measurement command/tool and build commit | Not collected | Not collected |
+| Initial JavaScript bundle (minified, kB) | 198.87 | 196.99 |
+| Initial JavaScript bundle (gzip, kB) | 64.70 | 64.54 |
+| AgentPanel chunk (minified / gzip, kB) | Included in initial bundle | 3.19 / 1.25 |
+| Measurement command/tool | `npm run build` / Vite 6.4.6 | `npm run build` / Vite 6.4.6 |
 
-To measure, build the frontend in both configurations and compare emitted JavaScript bundle sizes using the same build command and compression method.
+The lazy-loaded route adds a deferred chunk; its code is downloaded only when the agent route is visited. Gzip values are Vite's reported per-file sizes, not an estimate of combined transfer size.
 
 ### Hub cache timing
 
