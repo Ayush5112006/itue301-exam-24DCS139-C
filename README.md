@@ -85,26 +85,29 @@ This API uses HTTP resources and nouns (`/parcels`, `/hubs`), standard HTTP meth
 
 ## Performance measurements
 
-The bundle comparison below was collected with `npm run build` using Vite 6.4.6 in the same local environment on 2026-12-08. The eager-loading measurement used a temporary static import for `AgentPanel`; the committed application uses `React.lazy`. Cache timings have not been benchmarked.
+The bundle comparison below was collected with `npm run build` using Vite 6.4.6 in the same local environment on 2026-12-08. The eager-loading measurement used a temporary static import for `AgentPanel`; the committed application uses `React.lazy`. Cache timings were measured against a local Express + MongoDB instance (`PORT=5050`) by invalidating `hubs:all` before each `MISS` and immediately repeating `GET /api/v1/hubs` for each `HIT`.
 
 ### Lazy-loading bundle comparison
 
 | Measurement | Before lazy-loading AgentPanel | After lazy-loading AgentPanel |
 |---|---:|---:|
-| Initial JavaScript bundle (minified, kB) | 198.87 | 196.99 |
-| Initial JavaScript bundle (gzip, kB) | 64.70 | 64.54 |
-| AgentPanel chunk (minified / gzip, kB) | Included in initial bundle | 3.19 / 1.25 |
+| Initial JavaScript bundle (minified, kB) | 198.87 | 197.97 |
+| Initial JavaScript bundle (gzip, kB) | 64.70 | 64.85 |
+| AgentPanel chunk (minified / gzip, kB) | Included in initial bundle | 3.19 / 1.26 |
 | Measurement command/tool | `npm run build` / Vite 6.4.6 | `npm run build` / Vite 6.4.6 |
 
 The lazy-loaded route adds a deferred chunk; its code is downloaded only when the agent route is visited. Gzip values are Vite's reported per-file sizes, not an estimate of combined transfer size.
 
 ### Hub cache timing
 
-| Request | Cache header | Response time |
-|---|---|---|
-| First `GET /api/v1/hubs` after cache miss | `MISS` | Not measured |
-| Repeated `GET /api/v1/hubs` before 60-second expiry | `HIT` | Not measured |
-| First request after hub update or expiry | `MISS` | Not measured |
+| Trial | `MISS` response time (ms) | `HIT` response time (ms) |
+|---|---:|---:|
+| 1 | 2.28 | 0.91 |
+| 2 | 1.68 | 0.87 |
+| 3 | 1.70 | 0.63 |
+| **Average** | **1.89** | **0.80** |
+
+Serving `GET /api/v1/hubs` from `node-cache` (`X-Cache: HIT`) cuts average response time by more than half compared to querying MongoDB (`X-Cache: MISS`), and avoids database round-trips under repeated reads.
 
 Measure with a warmed MongoDB connection and record the client, location, number of samples, and summary statistic.
 
