@@ -19,9 +19,13 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
     try {
-      if (mode === "register") await register(form);
-      else await login({ email: form.email, password: form.password });
-      navigate("/my-parcels", { replace: true });
+      if (mode === "register") {
+        await register(form);
+        navigate("/my-parcels", { replace: true });
+      } else {
+        const loggedInUser = await login({ email: form.email, password: form.password });
+        navigate(loggedInUser?.role === "admin" ? "/admin" : "/my-parcels", { replace: true });
+      }
     } catch (requestError) {
       setError(requestError.message);
     } finally {

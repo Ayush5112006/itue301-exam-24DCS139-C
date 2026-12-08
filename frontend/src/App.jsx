@@ -23,7 +23,7 @@ export default function App() {
       <main className={user ? "app-main" : "auth-main"}>
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            <Route path="/" element={user ? <Navigate to="/my-parcels" replace /> : <LoginPage />} />
+            <Route path="/" element={user ? <Navigate to={user.role === "admin" ? "/admin" : "/my-parcels"} replace /> : <LoginPage />} />
             <Route path="/book" element={<ProtectedRoute><BookParcelPage /></ProtectedRoute>} />
             <Route path="/my-parcels" element={<ProtectedRoute><MyParcelsPage /></ProtectedRoute>} />
             <Route path="/agent" element={<ProtectedRoute role="agent"><AgentPanel /></ProtectedRoute>} />
