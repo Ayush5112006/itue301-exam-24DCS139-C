@@ -5,7 +5,7 @@ import HttpError from "../utils/httpError.js";
 
 function createToken(customer) {
   if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required");
-  return jwt.sign({ sub: customer._id.toString(), role: customer.role }, process.env.JWT_SECRET, { expiresIn: "12h" });
+  return jwt.sign({ sub: customer._id.toString(), role: customer.role }, process.env.JWT_SECRET, { expiresIn: "1h" });
 }
 
 function publicUser(customer) {

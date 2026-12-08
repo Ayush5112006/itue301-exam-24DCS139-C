@@ -37,12 +37,16 @@ export async function listMyParcels(request, response) {
 }
 
 export async function cancelParcel(request, response) {
-  const parcel = await Parcel.findOne({ _id: request.params.id, customerId: request.user._id });
+  const parcel = await Parcel.findById(request.params.id);
   if (!parcel) throw new HttpError(404, "Parcel not found");
+  if (parcel.customerId.toString() !== request.user._id.toString()) {
+    throw new HttpError(403, "You are not authorized to cancel this parcel");
+  }
   if (parcel.status !== "booked") throw new HttpError(400, "Only booked parcels can be cancelled");
   parcel.status = "cancelled";
   await parcel.save();
-  return response.status(200).json({ parcel });
+  const populatedParcel = await parcel.populate("originHubId", "name city pincode");
+  return response.status(200).json({ parcel: populatedParcel });
 }
 
 export async function updateParcelStatus(request, response) {

@@ -13,7 +13,7 @@ const customerSchema = new mongoose.Schema({
   },
   password: { type: String, required: true, select: false },
   phone: { type: String, required: true, trim: true, minlength: 7, maxlength: 20 },
-  role: { type: String, enum: ["customer", "agent"], default: "customer", required: true }
+  role: { type: String, enum: ["customer", "agent", "admin"], default: "customer", required: true }
 }, { timestamps: true });
 
 export default mongoose.model("Customer", customerSchema);

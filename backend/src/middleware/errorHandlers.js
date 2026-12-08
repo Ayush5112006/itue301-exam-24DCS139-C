@@ -7,13 +7,13 @@ export function notFound(_request, _response, next) {
 export function globalErrorHandler(error, _request, response, _next) {
   if (error?.code === 11000) {
     const field = Object.keys(error.keyPattern || {})[0] || "value";
-    return response.status(409).json({ message: `${field} already exists` });
+    return response.status(409).json({ success: false, message: `${field} already exists` });
   }
   if (error?.name === "ValidationError") {
-    return response.status(400).json({ message: Object.values(error.errors).map((item) => item.message).join(", ") });
+    return response.status(400).json({ success: false, message: Object.values(error.errors).map((item) => item.message).join(", ") });
   }
-  if (error?.name === "CastError") return response.status(400).json({ message: "Invalid resource ID" });
+  if (error?.name === "CastError") return response.status(400).json({ success: false, message: "Invalid resource ID" });
   const status = Number.isInteger(error?.status) ? error.status : 500;
   if (status >= 500) console.error(error);
-  return response.status(status).json({ message: status >= 500 ? "Internal server error" : error.message });
+  return response.status(status).json({ success: false, message: status >= 500 ? "Internal server error" : error.message });
 }
