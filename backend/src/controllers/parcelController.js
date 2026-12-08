@@ -36,6 +36,14 @@ export async function listMyParcels(request, response) {
   return response.status(200).json({ parcels });
 }
 
+export async function listAllParcels(_request, response) {
+  const parcels = await Parcel.find()
+    .populate("originHubId", "name city pincode")
+    .populate("customerId", "name email")
+    .sort({ createdAt: -1 });
+  return response.status(200).json({ parcels });
+}
+
 export async function cancelParcel(request, response) {
   const parcel = await Parcel.findById(request.params.id);
   if (!parcel) throw new HttpError(404, "Parcel not found");
@@ -58,5 +66,9 @@ export async function updateParcelStatus(request, response) {
   }
   parcel.status = expectedStatus;
   await parcel.save();
-  return response.status(200).json({ parcel });
+  const populatedParcel = await parcel.populate([
+    { path: "originHubId", select: "name city pincode" },
+    { path: "customerId", select: "name email" }
+  ]);
+  return response.status(200).json({ parcel: populatedParcel });
 }

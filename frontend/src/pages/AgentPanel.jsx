@@ -3,13 +3,21 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { apiRequest } from "../services/api.js";
 
+const nextStatus = {
+  booked: "in-transit",
+  "in-transit": "out-for-delivery",
+  "out-for-delivery": "delivered"
+};
+
 export default function AgentPanel() {
   const { token, logout } = useAuth();
   const navigate = useNavigate();
   const [hubs, setHubs] = useState([]);
+  const [parcels, setParcels] = useState([]);
   const [parcelId, setParcelId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busyHub, setBusyHub] = useState("");
+  const [busyParcel, setBusyParcel] = useState("");
   const [advancing, setAdvancing] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -23,17 +31,26 @@ export default function AgentPanel() {
     setError(requestError.message || fallbackMessage);
   }
 
-  const loadHubs = useCallback(async () => {
+  const loadData = useCallback(async () => {
     try {
-      const { data } = await apiRequest("/hubs");
-      setHubs(data.hubs);
+      const [hubRes, parcelRes] = await Promise.all([
+        apiRequest("/hubs"),
+        apiRequest("/parcels", { token })
+      ]);
+      setHubs(hubRes.data.hubs);
+      setParcels(parcelRes.data.parcels);
     } catch (requestError) {
-      setError(requestError.message || "Unable to load hubs.");
+      if (requestError.status === 401) {
+        logout();
+        navigate("/", { replace: true });
+        return;
+      }
+      setError(requestError.message || "Unable to load agent data.");
     } finally {
       setLoading(false);
     }
-  }, []);
-  useEffect(() => { loadHubs(); }, [loadHubs]);
+  }, [token, logout, navigate]);
+  useEffect(() => { loadData(); }, [loadData]);
 
   async function toggleHub(hub) {
     setError("");
@@ -42,11 +59,26 @@ export default function AgentPanel() {
     try {
       await apiRequest(`/hubs/${hub._id}`, { method: "PATCH", token, body: { isOperational: !hub.isOperational } });
       setNotice(`${hub.name} is now ${hub.isOperational ? "offline" : "operational"}.`);
-      await loadHubs();
+      await loadData();
     } catch (requestError) {
       handleRequestError(requestError, "Unable to update hub status.");
     } finally {
       setBusyHub("");
+    }
+  }
+
+  async function advanceById(id) {
+    setError("");
+    setNotice("");
+    setBusyParcel(id);
+    try {
+      const { data } = await apiRequest(`/parcels/${id}/status`, { method: "PATCH", token });
+      setParcels((current) => current.map((item) => (item._id === data.parcel._id ? data.parcel : item)));
+      setNotice(`Parcel ${data.parcel.trackingId} status updated to ${data.parcel.status}.`);
+    } catch (requestError) {
+      handleRequestError(requestError, "Unable to advance parcel status.");
+    } finally {
+      setBusyParcel("");
     }
   }
 
@@ -57,18 +89,10 @@ export default function AgentPanel() {
       setError("Please enter a valid parcel ID.");
       return;
     }
-    setError("");
-    setNotice("");
     setAdvancing(true);
-    try {
-      const { data } = await apiRequest(`/parcels/${trimmedId}/status`, { method: "PATCH", token });
-      setNotice(`Parcel status updated to ${data.parcel.status}.`);
-      setParcelId("");
-    } catch (requestError) {
-      handleRequestError(requestError, "Unable to advance parcel status.");
-    } finally {
-      setAdvancing(false);
-    }
+    await advanceById(trimmedId);
+    setParcelId("");
+    setAdvancing(false);
   }
 
   return (
@@ -103,6 +127,25 @@ export default function AgentPanel() {
           <p className="subtle-note">Status can advance only one step at a time.</p>
         </section>
       </div>
+      <section className="form-card" style={{ marginTop: "18px" }}>
+        <div className="section-title"><div><span className="eyebrow">CUSTOMER SHIPMENTS</span><h2>All parcels</h2></div></div>
+        {loading ? <div className="loading-state">Loading parcels…</div> : parcels.length ? (
+          <div className="hub-list">{parcels.map((parcel) => (
+            <div className="hub-row" key={parcel._id}>
+              <div className="hub-info">
+                <strong>{parcel.trackingId} · {parcel.originHubId?.city || "Origin"} → {parcel.destinationCity}</strong>
+                <span>{parcel.customerId?.name || "Customer"} ({parcel.customerId?.email || "—"}) · {parcel.weightKg} kg · ₹{parcel.charge}</span>
+              </div>
+              <span className={`status-badge status-${parcel.status}`}>{parcel.status}</span>
+              {nextStatus[parcel.status] && (
+                <button className="text-button" disabled={busyParcel === parcel._id} onClick={() => advanceById(parcel._id)}>
+                  {busyParcel === parcel._id ? "Updating…" : `Move to ${nextStatus[parcel.status]}`}
+                </button>
+              )}
+            </div>
+          ))}</div>
+        ) : <div className="empty-note">No customer parcels booked yet.</div>}
+      </section>
     </section>
   );
 }
