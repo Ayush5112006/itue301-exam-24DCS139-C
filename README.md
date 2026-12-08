@@ -1,0 +1,109 @@
+# SwiftParcel Courier Booking & Tracking System
+
+A full-stack courier booking and tracking application. Customers can register, book parcels, view delivery progress, and cancel eligible bookings. Agents can manage hub availability and advance parcel statuses.
+
+## Features
+
+- Customer registration and login with JWT authentication and bcrypt password hashing.
+- Role-protected agent operations and customer-owned parcel access.
+- Operational-hub validation, server-calculated charges, unique tracking IDs, cancellation rules, and sequential status transitions.
+- Responsive React dashboard, protected navigation, parcel cards, input validation, and lazy-loaded agent panel.
+- Hub listing cached for 60 seconds with `X-Cache: MISS` / `HIT` headers; hub updates invalidate the cache.
+- Event-driven, simulated SMS notification dispatched without delaying the booking response.
+
+## Technologies
+
+React, Vite, React Router DOM, Context API, CSS, Node.js, Express, MongoDB, Mongoose, JWT, bcrypt, node-cache, and Node.js EventEmitter.
+
+## Requirements
+
+- Node.js 18 or newer and npm.
+- MongoDB running locally or a reachable MongoDB connection string.
+
+## Installation and startup
+
+Open two terminals from the project root.
+
+### Backend
+
+```powershell
+cd backend
+npm install
+Copy-Item .env.example .env
+# Edit .env and set MONGO_URI and a long, private JWT_SECRET.
+npm run seed
+npm run dev
+```
+
+The API listens on `http://localhost:5000` by default. The seed command creates three hubs, including one non-operational hub. It is safe to rerun.
+
+To create an agent, register a customer account, then promote that account's `role` to `agent` in the trusted MongoDB administration environment. Public registration always sets `customer`, regardless of client input. Do not expose an agent-creation mechanism to unauthenticated users.
+
+### Frontend
+
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev
+```
+
+Vite runs at `http://localhost:5173`. Set `VITE_API_URL` in `frontend/.env` if the backend uses another origin. The frontend environment variable must be available when Vite starts.
+
+## MongoDB configuration
+
+The backend reads `MONGO_URI` from `backend/.env`; the example default is `mongodb://127.0.0.1:27017/swiftparcel`. The Mongoose models create exactly the `Customer`, `Hub`, and `Parcel` collections. All schemas use timestamps. Customer passwords are excluded from normal query results; only login explicitly selects the password hash for comparison. Never commit `.env` files.
+
+## API endpoints
+
+All application endpoints are prefixed with `/api/v1`. Protected endpoints require `Authorization: Bearer <JWT>`.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Create a customer account |
+| POST | `/auth/login` | Public | Authenticate and return a JWT |
+| GET | `/hubs` | Public | List hubs (`X-Cache: MISS` or `HIT`) |
+| PATCH | `/hubs/:id` | Agent | Update hub operational status and invalidate cache |
+| POST | `/parcels` | Customer | Book a parcel; ignores submitted charges |
+| GET | `/parcels/my` | Authenticated | List the signed-in user's parcels |
+| PATCH | `/parcels/:id/cancel` | Customer | Cancel own parcel only while booked |
+| PATCH | `/parcels/:id/status` | Agent | Advance a parcel by exactly one status |
+
+Parcel status order is `booked → in-transit → out-for-delivery → delivered`. Cancellation is available only from `booked`. Parcels include populated origin hub details in booking and listing responses. `GET /health` is a liveness endpoint.
+
+## Richardson Maturity Model
+
+This API uses HTTP resources and nouns (`/parcels`, `/hubs`), standard HTTP methods for resource operations, and HTTP status codes to communicate outcomes. It is therefore designed around the first three Richardson Maturity Model levels (resources, HTTP verbs, and hypermedia controls). It does not currently return hypermedia links or advertise state transitions in responses, so it does not claim full Level 3/HATEOAS compliance.
+
+## Performance measurements
+
+No bundle-size or request-timing measurements have been collected in this project. Populate these fields with reproducible measurements from the deployment environment; do not treat estimates as results.
+
+### Lazy-loading bundle comparison
+
+| Measurement | Before lazy-loading AgentPanel | After lazy-loading AgentPanel |
+|---|---:|---:|
+| Initial JavaScript bundle (compressed, bytes) | Not measured | Not measured |
+| AgentPanel chunk (compressed, bytes) | Not measured | Not measured |
+| Measurement command/tool and build commit | Not collected | Not collected |
+
+To measure, build the frontend in both configurations and compare emitted JavaScript bundle sizes using the same build command and compression method.
+
+### Hub cache timing
+
+| Request | Cache header | Response time |
+|---|---|---|
+| First `GET /api/v1/hubs` after cache miss | `MISS` | Not measured |
+| Repeated `GET /api/v1/hubs` before 60-second expiry | `HIT` | Not measured |
+| First request after hub update or expiry | `MISS` | Not measured |
+
+Measure with a warmed MongoDB connection and record the client, location, number of samples, and summary statistic.
+
+## Scaling analysis: three backend instances
+
+The API is stateless between requests when JWTs are used, so three backend processes can sit behind a load balancer. MongoDB remains the shared durable store. The current hub cache is in-process `node-cache`: each instance has its own 60-second entry, and invalidation on one instance does not invalidate the other instances. At three instances, a hub update can therefore leave stale results on the other instances until TTL expiry. Use a shared cache (such as Redis) with pub/sub invalidation or key versioning before relying on strict cross-instance cache consistency. Ensure the load balancer forwards the configured API origin and monitor MongoDB connection-pool capacity, process health, and request latency.
+
+## Event-driven processing
+
+Once a parcel has been saved and its origin hub populated, the API emits `parcel-booked` with the tracking ID, destination city, and customer email. The notification listener logs a simulated SMS start, waits two seconds, and logs completion. Emission only schedules the listener work; the controller does not await the delay, so the booking response returns with HTTP 201 independently of notification completion. The listener catches and logs notification errors. For production delivery guarantees, replace the in-memory event with a durable queue/outbox and a real notification provider.
+# itue301-exam-24DCS139-C
