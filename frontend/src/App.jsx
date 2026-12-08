@@ -10,7 +10,7 @@ import MyParcelsPage from "./pages/MyParcelsPage.jsx";
 const AgentPanel = lazy(() => import("./pages/AgentPanel.jsx"));
 
 function PageLoader() {
-  return <div className="loading-state" role="status">Loading page…</div>;
+  return <div className="loading-state" role="status">Loading agent tools…</div>;
 }
 
 export default function App() {
@@ -22,10 +22,9 @@ export default function App() {
       <main className={user ? "app-main" : "auth-main"}>
         <Suspense fallback={<PageLoader />}>
           <Routes>
-            <Route path="/login" element={user ? <Navigate to="/parcels" replace /> : <LoginPage />} />
-            <Route path="/" element={<Navigate to={user ? "/parcels" : "/login"} replace />} />
+            <Route path="/" element={user ? <Navigate to="/my-parcels" replace /> : <LoginPage />} />
             <Route path="/book" element={<ProtectedRoute><BookParcelPage /></ProtectedRoute>} />
-            <Route path="/parcels" element={<ProtectedRoute><MyParcelsPage /></ProtectedRoute>} />
+            <Route path="/my-parcels" element={<ProtectedRoute><MyParcelsPage /></ProtectedRoute>} />
             <Route path="/agent" element={<ProtectedRoute role="agent"><AgentPanel /></ProtectedRoute>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

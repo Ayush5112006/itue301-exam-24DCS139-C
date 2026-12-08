@@ -8,7 +8,7 @@ export default function NavBar() {
       <div className="brand"><span className="brand-mark">S</span><span>SwiftParcel<small>COURIER MANAGEMENT</small></span></div>
       <div className="nav-section">WORKSPACE</div>
       <nav className="side-nav" aria-label="Main navigation">
-        <NavLink to="/parcels">My parcels</NavLink>
+        <NavLink to="/my-parcels">My parcels</NavLink>
         {user?.role === "customer" && <NavLink to="/book">Book a parcel</NavLink>}
         {user?.role === "agent" && <NavLink to="/agent">Agent panel</NavLink>}
       </nav>

@@ -21,7 +21,7 @@ export default function LoginPage() {
     try {
       if (mode === "register") await register(form);
       else await login({ email: form.email, password: form.password });
-      navigate("/parcels", { replace: true });
+      navigate("/my-parcels", { replace: true });
     } catch (requestError) {
       setError(requestError.message);
     } finally {

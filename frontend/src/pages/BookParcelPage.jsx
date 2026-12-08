@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
 import { apiRequest } from "../services/api.js";
 
 export default function BookParcelPage() {
   const { token } = useAuth();
-  const navigate = useNavigate();
   const [hubs, setHubs] = useState([]);
   const [form, setForm] = useState({ originHubId: "", destinationCity: "", weightKg: "", serviceType: "standard" });
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [bookedTrackingId, setBookedTrackingId] = useState("");
   const charge = useMemo(() => {
     const weight = Number(form.weightKg);
     if (!Number.isFinite(weight) || weight <= 0) return 0;
@@ -36,14 +36,16 @@ export default function BookParcelPage() {
   async function submit(event) {
     event.preventDefault();
     setError("");
+    setBookedTrackingId("");
     setSubmitting(true);
     try {
-      await apiRequest("/parcels", {
+      const { data } = await apiRequest("/parcels", {
         method: "POST",
         token,
         body: { ...form, weightKg: Number(form.weightKg) }
       });
-      navigate("/parcels", { replace: true });
+      setBookedTrackingId(data.parcel.trackingId);
+      setForm((current) => ({ ...current, destinationCity: "", weightKg: "", serviceType: "standard" }));
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -54,6 +56,11 @@ export default function BookParcelPage() {
   return (
     <section className="page-content">
       <div className="page-heading"><div><span className="eyebrow">SHIP WITH SWIFTPARCEL</span><h1>Book a parcel</h1><p>Tell us where it’s going and we’ll take it from here.</p></div></div>
+      {bookedTrackingId && (
+        <div className="success-message" role="status">
+          Parcel booked! Tracking ID: <strong>{bookedTrackingId}</strong> · <Link to="/my-parcels">View my parcels</Link>
+        </div>
+      )}
       {loading ? <div className="loading-state">Loading available hubs…</div> : (
         <form className="booking-layout" onSubmit={submit}>
           <div className="form-card">

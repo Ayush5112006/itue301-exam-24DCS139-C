@@ -13,7 +13,9 @@ export async function apiRequest(path, { method = "GET", body, token, ...options
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(payload.message || `Request failed (${response.status})`);
+    const error = new Error(payload.message || `Request failed (${response.status})`);
+    error.status = response.status;
+    throw error;
   }
   return { data: payload, cache: response.headers.get("X-Cache") };
 }
